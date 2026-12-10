@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Transformation Matching Practice</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      display: flex;
+      gap: 25px;
+      align-items: flex-start;
+    }
+
+    canvas {
+      border: 1px solid black;
+    }
+
+    button {
+      margin: 5px 0;
+      padding: 7px 12px;
+    }
+
+    .information {
+      min-width: 300px;
+    }
+
+    #result {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .correct {
+      color: green;
+    }
+
+    .incorrect {
+      color: darkred;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>Transformation Matching Practice</h2>
+
+  <p>
+    Move the blue <b>E</b> so that it matches the gray
+    <b>E′</b>.
+  </p>
+
+  <p>
+    Use the arrow keys to translate the shape.
+    Use <b>X</b>, <b>Y</b>, <b>1</b>, <b>2</b>, and <b>3</b>
+    to perform transformations.
+  </p>
+
+  <button onclick="resetChallenge()">
+    Reset Challenge
+  </button>
+
+  <div class="container">
+
+    <canvas id="grid" width="500" height="500"></canvas>
+
+    <div class="information">
+
+      <h3>Controls</h3>
+
+      <p>Arrow keys: Translate</p>
+      <p><b>X</b>: Reflect over the x-axis</p>
+      <p><b>Y</b>: Reflect over the y-axis</p>
+      <p><b>1</b>: Rotate 90° counterclockwise</p>
+      <p><b>2</b>: Rotate 180°</p>
+      <p><b>3</b>: Rotate 270° counterclockwise</p>
+
+      <h3>Result</h3>
+      <p id="result">Keep working.</p>
+
+      <h3>Steps</h3>
+      <ul id="steps">
+        <li>No transformations yet.</li>
+      </ul>
+
+    </div>
+
+  </div>
+
+  <script>
+    const canvas = document.getElementById("grid");
+    const ctx = canvas.getContext("2d");
+
+    const resultDisplay =
+      document.getElementById("result");
+
+    const stepsDisplay =
+      document.getElementById("steps");
+
+    const scale = 30;
+    const MAX_STEPS = 10;
+
+    /*
+      The blue E begins in Quadrant IV.
+
+      This shape is the same shape shown in the
+      original example, reflected over the x-axis.
+    */
+
+    const startingPoints = [
+      { x: 1, y: -4 },
+      { x: 5, y: -4 },
+      { x: 5, y: -1 },
+      { x: 4, y: -1 },
+      { x: 4, y: -3 },
+      { x: 3, y: -3 },
+      { x: 3, y: -2 },
+      { x: 2, y: -2 },
+      { x: 2, y: -3 },
+      { x: 1, y: -3 }
+    ];
+
+    /*
+      The gray target is the starting shape rotated
+      270° counterclockwise.
+
+      This places the target in Quadrant III.
+    */
+
+    const targetPoints = [
+      { x: -4, y: -1 },
+      { x: -4, y: -5 },
+      { x: -1, y: -5 },
+      { x: -1, y: -4 },
+      { x: -3, y: -4 },
+      { x: -3, y: -3 },
+      { x: -2, y: -3 },
+      { x: -2, y: -2 },
+      { x: -3, y: -2 },
+      { x: -3, y: -1 }
+    ];
+
+    let currentPoints =
+      copyPoints(startingPoints);
+
+    let stepHistory = [];
+
+    function copyPoints(points) {
+      return points.map(point => ({
+        x: point.x,
+        y: point.y
+      }));
+    }
+
+    function addStep(step) {
+      stepHistory.push(step);
+
+      if (stepHistory.length > MAX_STEPS) {
+        stepHistory.shift();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawCoordinatePlane();
+
+      // Draw the gray target
+      drawShape(
+        targetPoints,
+        "rgba(120, 120, 120, 0.35)",
+        "gray",
+        "E′"
+      );
+
+      // Draw the student's blue shape
+      drawShape(
+        currentPoints,
+        "rgba(0, 120, 255, 0.55)",
+        "blue",
+        "E"
+      );
+
+      updateSteps();
+      checkAnswer();
+    }
+
+    function drawCoordinatePlane() {
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+
+      ctx.beginPath();
+
+      for (
+        let position = 0;
+        position <= canvas.width;
+        position += scale
+      ) {
+        // Vertical grid lines
+        ctx.moveTo(position, 0);
+        ctx.lineTo(position, canvas.height);
+
+        // Horizontal grid lines
+        ctx.moveTo(0, position);
+        ctx.lineTo(canvas.width, position);
+      }
+
+      ctx.strokeStyle = "#c9eaf5";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Draw axes
+      ctx.beginPath();
+
+      ctx.moveTo(centerX, 0);
+      ctx.lineTo(centerX, canvas.height);
+
+      ctx.moveTo(0, centerY);
+      ctx.lineTo(canvas.width, centerY);
+
+      ctx.strokeStyle = "#555555";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Draw coordinate labels
+      ctx.fillStyle = "#555555";
+      ctx.font = "12px Arial";
+
+      for (let number = -8; number <= 8; number++) {
+        if (number !== 0) {
+          ctx.fillText(
+            number,
+            centerX + number * scale - 4,
+            centerY + 15
+          );
+
+          ctx.fillText(
+            number,
+            centerX - 20,
+            centerY - number * scale + 4
+          );
+        }
+      }
+
+      ctx.font = "bold 14px Arial";
+      ctx.fillText("x", canvas.width - 20, centerY - 8);
+      ctx.fillText("y", centerX + 8, 15);
+    }
+
+    function drawShape(
+      points,
+      fillColor,
+      outlineColor,
+      label
+    ) {
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+
+      ctx.beginPath();
+
+      points.forEach((point, index) => {
+        const screenX =
+          centerX + point.x * scale;
+
+        const screenY =
+          centerY - point.y * scale;
+
+        if (index === 0) {
+          ctx.moveTo(screenX, screenY);
+        } else {
+          ctx.lineTo(screenX, screenY);
+        }
+      });
+
+      ctx.closePath();
+
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+
+      ctx.strokeStyle = outlineColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Add the E or E′ label
+      const leftPoint =
+        points.reduce((left, point) =>
+          point.x < left.x ? point : left
+        );
+
+      const labelX =
+        centerX + leftPoint.x * scale - 18;
+
+      const labelY =
+        centerY - leftPoint.y * scale - 8;
+
+      ctx.fillStyle = outlineColor;
+      ctx.font = "bold 18px Arial";
+      ctx.fillText(label, labelX, labelY);
+    }
+
+    function translateShape(horizontal, vertical, text) {
+      currentPoints.forEach(point => {
+        point.x += horizontal;
+        point.y += vertical;
+      });
+
+      addStep(text);
+      draw();
+    }
+
+    function reflectOverXAxis() {
+      currentPoints.forEach(point => {
+        point.y = -point.y;
+      });
+
+      addStep("Reflect over the x-axis.");
+      draw();
+    }
+
+    function reflectOverYAxis() {
+      currentPoints.forEach(point => {
+        point.x = -point.x;
+      });
+
+      addStep("Reflect over the y-axis.");
+      draw();
+    }
+
+    function rotateShape(degrees) {
+      currentPoints.forEach(point => {
+        const oldX = point.x;
+        const oldY = point.y;
+
+        if (degrees === 90) {
+          point.x = -oldY;
+          point.y = oldX;
+        }
+
+        if (degrees === 180) {
+          point.x = -oldX;
+          point.y = -oldY;
+        }
+
+        if (degrees === 270) {
+          point.x = oldY;
+          point.y = -oldX;
+        }
+      });
+
+      addStep(
+        `Rotate ${degrees}° counterclockwise.`
+      );
+
+      draw();
+    }
+
+    function pointsMatch(pointsA, pointsB) {
+      if (pointsA.length !== pointsB.length) {
+        return false;
+      }
+
+      return pointsA.every((point, index) => {
+        return (
+          point.x === pointsB[index].x &&
+          point.y === pointsB[index].y
+        );
+      });
+    }
+
+    function checkAnswer() {
+      if (pointsMatch(currentPoints, targetPoints)) {
+        resultDisplay.textContent =
+          "Correct! The blue E matches E′.";
+
+        resultDisplay.className = "correct";
+      } else {
+        resultDisplay.textContent =
+          "Move the blue E to match E′.";
+
+        resultDisplay.className = "incorrect";
+      }
+    }
+
+    function updateSteps() {
+      stepsDisplay.innerHTML = "";
+
+      if (stepHistory.length === 0) {
+        stepsDisplay.innerHTML =
+          "<li>No transformations yet.</li>";
+        return;
+      }
+
+      stepHistory.forEach(step => {
+        const item = document.createElement("li");
+        item.textContent = step;
+        stepsDisplay.appendChild(item);
+      });
+    }
+
+    function resetChallenge() {
+      currentPoints =
+        copyPoints(startingPoints);
+
+      stepHistory = [];
+
+      draw();
+    }
+
+    window.addEventListener("keydown", function(event) {
+      if (
+        event.key.startsWith("Arrow") ||
+        ["x", "y", "1", "2", "3"].includes(
+          event.key.toLowerCase()
+        )
+      ) {
+        event.preventDefault();
+      }
+
+      if (event.key === "ArrowRight") {
+        translateShape(
+          1,
+          0,
+          "Shift right 1."
+        );
+      }
+
+      if (event.key === "ArrowLeft") {
+        translateShape(
+          -1,
+          0,
+          "Shift left 1."
+        );
+      }
+
+      if (event.key === "ArrowUp") {
+        translateShape(
+          0,
+          1,
+          "Shift up 1."
+        );
+      }
+
+      if (event.key === "ArrowDown") {
+        translateShape(
+          0,
+          -1,
+          "Shift down 1."
+        );
+      }
+
+      if (event.key.toLowerCase() === "x") {
+        reflectOverXAxis();
+      }
+
+      if (event.key.toLowerCase() === "y") {
+        reflectOverYAxis();
+      }
+
+      if (event.key === "1") {
+        rotateShape(90);
+      }
+
+      if (event.key === "2") {
+        rotateShape(180);
+      }
+
+      if (event.key === "3") {
+        rotateShape(270);
+      }
+    });
+
+    draw();
+  </script>
+
+</body>
+</html>
